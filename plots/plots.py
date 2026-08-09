@@ -44,70 +44,148 @@ class Plotter:
     plt.savefig(f"plots/{strategy_name}.png")
     plt.show()
 
-  def compare_execution(self,twap_trades,vwap_trades):
-    self.plot_market_price()
-    times_1=[trade.time for trade in twap_trades]
-    x_twap=np.arange(len(times_1))
-    prices1=[trade.price for trade in twap_trades]
-    plt.scatter(
-      x_twap,
-      prices1,
-      label="TWAP",
-      alpha=0.8
-    )
-    times_2=[trade.time for trade in vwap_trades]
-    x_vwap=np.arange(len(times_2))
-    prices2=[trade.price for trade in vwap_trades]
-    plt.scatter(
-      x_vwap,
-      prices2,
-      label="VWAP",
-      alpha=0.8
-    )
-    plt.legend()
-    plt.tight_layout()
-    plt.savefig("plots/comparison.png")
-    plt.show()
+  def compare_execution(self, twap_trades, vwap_trades, pov_trades):
 
-  def plot_volume(self):
-    times=self.market_data["Time"]
-    vol=self.market_data["Volume"]
-    plt.figure(figsize=(15,7))
-    plt.bar(times,vol,color='skyblue', edgecolor='black')
-    plt.tight_layout()
-    plt.savefig("plots/volume.png")
-    plt.show()
-    
-  def compare_metrics(self,twap_metrics,vwap_metrics):
+    strategies = ["TWAP", "VWAP", "POV"]
+
+    shortfalls = [
+        twap_trades.implementation_shortfall,
+        vwap_trades.implementation_shortfall,
+        pov_trades.implementation_shortfall
+    ]
+
     plt.figure(figsize=(10, 5))
 
-    strategies = ["TWAP", "VWAP"]
+    plt.bar(strategies, shortfalls)
+
+    plt.title("Implementation Shortfall Comparison")
+    plt.ylabel("Implementation Shortfall")
+
+    plt.grid(axis="y", linestyle="--", alpha=0.4)
+
+    plt.tight_layout()
+    plt.savefig("plots/implementation_shortfall.png", dpi=300)
+    plt.show()
+    
+    participation_rates = [
+        twap_trades.participation_rate * 100,
+        vwap_trades.participation_rate * 100,
+        pov_trades.participation_rate * 100
+    ]
+
+    plt.figure(figsize=(10, 5))
+
+    plt.bar(strategies, participation_rates)
+
+    plt.title("Participation Rate Comparison")
+    plt.ylabel("Participation Rate (%)")
+
+    plt.grid(axis="y", linestyle="--", alpha=0.4)
+
+    plt.tight_layout()
+    plt.savefig("plots/participation_rate.png", dpi=300)
+    plt.show()
+  # def plot_volume(self):
+  #   times=self.market_data["Time"]
+  #   vol=self.market_data["Volume"]
+  #   plt.figure(figsize=(15,7))
+  #   plt.bar(times,vol,color='skyblue', edgecolor='black')
+  #   plt.tight_layout()
+  #   plt.savefig("plots/volume.png")
+  #   plt.show()
+  def plot_volume(self):
+    times = self.market_data["Time"]
+    vol = self.market_data["Volume"]
+
+    plt.figure(figsize=(15, 7))
+
+    # Volume bars
+    plt.bar(
+        range(len(vol)),
+        vol,
+        alpha=0.6,
+        edgecolor="black",
+        label="Market Volume"
+    )
+
+    # 20-period rolling average volume
+    rolling_volume = vol.rolling(20).mean()
+
+    plt.plot(
+        range(len(vol)),
+        rolling_volume,
+        linewidth=2,
+        label="20-Minute Average Volume"
+    )
+
+    # Show only ~10 time labels
+    step = max(1, len(times) // 10)
+
+    positions = list(range(0, len(times), step))
+
+    plt.xticks(
+        positions,
+        [str(times.iloc[i]) for i in positions],
+        rotation=45
+    )
+
+    # Format y-axis as K / M
+    def format_volume(x, pos):
+        if x >= 1_000_000:
+            return f"{x / 1_000_000:.1f}M"
+        elif x >= 1_000:
+            return f"{x / 1_000:.0f}K"
+        return f"{x:.0f}"
+
+    plt.gca().yaxis.set_major_formatter(
+        plt.FuncFormatter(format_volume)
+    )
+
+    plt.title("Intraday Trading Volume")
+    plt.xlabel("Time")
+    plt.ylabel("Volume")
+
+    plt.grid(axis="y", linestyle="--", alpha=0.4)
+    plt.legend()
+
+    plt.tight_layout()
+    plt.savefig("plots/volume.png", dpi=300)
+    plt.show()
+    
+  def compare_metrics(self, twap_metrics, vwap_metrics, pov_metrics):
+
+    strategies = ["TWAP", "VWAP", "POV"]
+    plt.figure(figsize=(10, 5))
+
     shortfalls = [
         twap_metrics.implementation_shortfall,
-        vwap_metrics.implementation_shortfall
+        vwap_metrics.implementation_shortfall,
+        pov_metrics.implementation_shortfall
     ]
 
     plt.bar(strategies, shortfalls)
 
     plt.title("Implementation Shortfall Comparison")
     plt.ylabel("Implementation Shortfall")
+
     plt.grid(axis="y", linestyle="--", alpha=0.5)
 
     plt.tight_layout()
     plt.savefig("plots/implementation_shortfall.png")
     plt.show()
-
-    plt.figure(figsize=(6, 5))
+    plt.figure(figsize=(10, 5))
 
     participation = [
         twap_metrics.participation_rate * 100,
-        vwap_metrics.participation_rate * 100
+        vwap_metrics.participation_rate * 100,
+        pov_metrics.participation_rate * 100
     ]
 
     plt.bar(strategies, participation)
 
     plt.title("Participation Rate Comparison")
     plt.ylabel("Participation Rate (%)")
+
     plt.grid(axis="y", linestyle="--", alpha=0.5)
 
     plt.tight_layout()
